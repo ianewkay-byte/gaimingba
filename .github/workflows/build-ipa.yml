@@ -19,10 +19,12 @@ jobs:
         run: xcodebuild -version
 
       - name: Install Pillow
-        run: python3 -m pip install --quiet pillow
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet pillow
 
       - name: Generate app icon
-        run: python3 tools/make_icon.py
+        run: .venv/bin/python tools/make_icon.py
 
       - name: Generate app data
         run: |
