@@ -30,6 +30,7 @@ struct ContentView: View {
     @State private var result: ResultState?
     @State private var detail: DetailState?
     @State private var showFavorites = false
+    @State private var showAbout = false
     @State private var toast: String?
 
     var body: some View {
@@ -37,7 +38,11 @@ struct ContentView: View {
             BackgroundView()
 
             Group {
-                if let detail = detail {
+                if showAbout {
+                    AboutView(onBack: {
+                        withAnimation(.easeInOut(duration: 0.2)) { showAbout = false }
+                    })
+                } else if let detail = detail {
                     DetailView(
                         detail: detail,
                         store: store,
@@ -102,7 +107,8 @@ struct ContentView: View {
                         banned: $banned,
                         favoriteCount: store.items.count,
                         onSubmit: submit,
-                        onFavorites: { showFavorites = true }
+                        onFavorites: { showFavorites = true },
+                        onAbout: { showAbout = true }
                     )
                 }
             }
