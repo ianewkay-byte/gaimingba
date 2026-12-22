@@ -1,0 +1,96 @@
+name: Build TrollStore IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install Pillow
+        run: python3 -m pip install --quiet pillow
+
+      - name: Generate app icon
+        run: python3 tools/make_icon.py
+
+      - name: Generate app data
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; import * as d from './tools/data.mjs'; const out={styles:d.STYLES,chars:d.CHAR,surnames:d.SURNAME,names:d.NAME_LIST,common:[...d.COMMON_CHARS]}; fs.writeFileSync('Gaimingba/data.json', JSON.stringify(out)); console.log('names', out.names.length, 'chars', Object.keys(out.chars).length);"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Gaimingba.xcodeproj \
+            -scheme Gaimingba \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            | tee build.log
+
+      - name: Package and ad-hoc sign IPA
+        run: |
+          APP="build/Build/Products/Release-iphoneos/Gaimingba.app"
+          test -d "$APP"
+          rm -rf Payload Gaimingba.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/Gaimingba.app
+          codesign --force --deep --sign - Payload/Gaimingba.app
+          codesign -dv Payload/Gaimingba.app 2>&1 | head -20
+          zip -qry Gaimingba.ipa Payload
+          ls -lh Gaimingba.ipa
+          shasum -a 256 Gaimingba.ipa
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gaimingba-ipa
+          path: Gaimingba.ipa
+
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          TAG="v1.0.${RUN_NUMBER}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Gaimingba.ipa --clobber
+          else
+            gh release create "$TAG" Gaimingba.ipa \
+              --title "改名吧 $TAG" \
+              --notes "TrollStore 测试包（arm64，ad-hoc 签名）。" \
+              --latest
+          fi
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
