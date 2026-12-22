@@ -1,6 +1,8 @@
 import SwiftUI
 import Foundation
 
+private let freeLimit = 10
+
 struct ResultState {
     let profile: Profile
     let bazi: Bazi
@@ -18,6 +20,9 @@ struct DetailState {
 
 struct ContentView: View {
     @StateObject private var store = FavoritesStore.shared
+    @StateObject private var purchases = PurchaseManager()
+
+    @AppStorage("gaimingba.freeUses") private var freeUses = 0
 
     @State private var mode = "baby"
     @State private var surname = ""
@@ -31,6 +36,7 @@ struct ContentView: View {
     @State private var detail: DetailState?
     @State private var showFavorites = false
     @State private var showAbout = false
+    @State private var showPaywall = false
     @State private var toast: String?
 
     var body: some View {
@@ -108,7 +114,11 @@ struct ContentView: View {
                         favoriteCount: store.items.count,
                         onSubmit: submit,
                         onFavorites: { showFavorites = true },
-                        onAbout: { showAbout = true }
+                        onAbout: { showAbout = true },
+                        remainingUses: remainingUses,
+                        isUnlocked: purchases.isPurchased,
+                        unlockPrice: purchases.displayPrice,
+                        onUnlock: { showPaywall = true }
                     )
                 }
             }
@@ -129,6 +139,25 @@ struct ContentView: View {
                     .zIndex(10)
             }
         }
+        .sheet(isPresented: $showPaywall) {
+            PaywallView(purchases: purchases, onClose: {
+                showPaywall = false
+            })
+        }
+    }
+
+    private var remainingUses: Int {
+        max(0, freeLimit - freeUses)
+    }
+
+    private func consumeGeneration() -> Bool {
+        if purchases.isPurchased { return true }
+        if freeUses >= freeLimit {
+            showPaywall = true
+            return false
+        }
+        freeUses += 1
+        return true
     }
 
     private func showToast(_ text: String) {
@@ -167,6 +196,7 @@ struct ContentView: View {
             showToast("没有合适候选，试试减少避讳字")
             return
         }
+        guard consumeGeneration() else { return }
         withAnimation(.easeInOut(duration: 0.2)) {
             result = ResultState(profile: profile, bazi: bazi, list: generated.list, total: generated.total, batch: 0)
             detail = nil
@@ -176,6 +206,7 @@ struct ContentView: View {
 
     private func nextBatch() {
         guard let current = result else { return }
+        guard consumeGeneration() else { return }
         let generated = generateNames(profile: current.profile, bazi: current.bazi, batch: current.batch + 1)
         withAnimation(.easeInOut(duration: 0.2)) {
             result = ResultState(

@@ -13,6 +13,10 @@ struct HomeView: View {
     let onSubmit: () -> Void
     let onFavorites: () -> Void
     let onAbout: () -> Void
+    let remainingUses: Int
+    let isUnlocked: Bool
+    let unlockPrice: String
+    let onUnlock: () -> Void
 
     private var surnameBinding: Binding<String> {
         Binding(
@@ -274,6 +278,8 @@ struct HomeView: View {
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.line, lineWidth: 1))
             }
 
+            usageCard
+
             Button(action: onSubmit) {
                 HStack(spacing: 12) {
                     Text(mode == "baby" ? "开始起名" : "开始改名")
@@ -305,6 +311,42 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
         }
         .cardStyle(radius: 26, padding: 16)
+    }
+
+
+    private var usageCard: some View {
+        HStack(spacing: 10) {
+            Image(systemName: isUnlocked ? "checkmark.seal.fill" : "gift")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(isUnlocked ? .jade : .gold)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(isUnlocked ? "已永久解锁" : "免费体验")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.ink)
+                Text(isUnlocked ? "无限次生成，感谢支持。" : remainingUses > 0 ? "每次生成或换一批消耗 1 次，还可使用 \(remainingUses) 次" : "免费次数已用完，解锁后无限使用")
+                    .font(.system(size: 10))
+                    .foregroundColor(.muted)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 8)
+            if !isUnlocked {
+                Button(action: onUnlock) {
+                    Text("\(unlockPrice) 解锁")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(Color(hex: "#FFF8EE"))
+                        .padding(.horizontal, 12)
+                        .frame(height: 44)
+                        .background(Color.seal)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .background(Color.surface2)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.line, lineWidth: 1))
     }
 
     private func fieldLabel(_ text: String) -> some View {
