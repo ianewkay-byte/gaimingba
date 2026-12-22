@@ -239,7 +239,7 @@ struct Breakdown: Identifiable {
 }
 
 struct TuneInfo {
-    let tones: [String]
+    let tones: [Int]
     let distinct: Int
     let sameInitial: Int
     let lines: String
