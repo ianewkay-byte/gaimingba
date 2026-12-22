@@ -12,6 +12,7 @@ struct HomeView: View {
     let favoriteCount: Int
     let onSubmit: () -> Void
     let onFavorites: () -> Void
+    let onAbout: () -> Void
 
     private var surnameBinding: Binding<String> {
         Binding(
@@ -74,6 +75,17 @@ struct HomeView: View {
                         .background(Color.surface)
                         .clipShape(Capsule())
                         .overlay(Capsule().stroke(Color.line, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+
+                Button(action: onAbout) {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundColor(.ink2)
+                        .frame(width: 44, height: 44)
+                        .background(Color.surface)
+                        .clipShape(Circle())
+                        .overlay(Circle().stroke(Color.line, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
             }
