@@ -31,7 +31,10 @@ jobs:
           node --input-type=module -e "import fs from 'node:fs'; import * as d from './tools/data.mjs'; const out={styles:d.STYLES,chars:d.CHAR,surnames:d.SURNAME,names:d.NAME_LIST,common:[...d.COMMON_CHARS]}; fs.writeFileSync('Gaimingba/data.json', JSON.stringify(out)); console.log('names', out.names.length, 'chars', Object.keys(out.chars).length);"
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          curl -sSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          echo "/tmp/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Generate Xcode project
         run: xcodegen generate
