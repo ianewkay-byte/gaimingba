@@ -1,0 +1,8 @@
+build/
+DerivedData/
+Payload/
+*.ipa
+Gaimingba/Info.plist
+Gaimingba.xcodeproj/
+Gaimingba/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
+icon.b64
